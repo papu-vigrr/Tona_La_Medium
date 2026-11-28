@@ -124,7 +124,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const nombre = producto.querySelector("h3").textContent;
+            const nombre = producto.querySelector("h3").textContent.trim();
+
+            // OBTENER EL ID DE SUPABASE
+            const id = Number(producto.dataset.productoId);
+
+            if (!id) {
+                alert("No se pudo identificar este producto. Intenta nuevamente.");
+                return;
+            }
 
             const textoPrecio = Array.from(
                 producto.querySelectorAll("p")
@@ -138,14 +146,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 textoPrecio.textContent.replace(/[^\d]/g, "")
             );
 
+            // BUSCAR SI EL PRODUCTO YA EXISTE
             const productoExistente = carrito.find(
-                (elemento) => elemento.nombre === nombre
+                (elemento) =>
+                    elemento.id === id ||
+                    (!elemento.id && elemento.nombre.trim() === nombre)
             );
 
             if (productoExistente) {
+                productoExistente.id = id;
                 productoExistente.cantidad++;
             } else {
                 carrito.push({
+                    id: id,
                     nombre: nombre,
                     precio: precio,
                     cantidad: 1
@@ -233,10 +246,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // FINALIZAR LA COMPRA
+    // FINALIZAR LA COMPRA Y GUARDAR EN SUPABASE
     if (formularioCompra) {
 
-        formularioCompra.addEventListener("submit", (evento) => {
+        formularioCompra.addEventListener("submit", async (evento) => {
 
             evento.preventDefault();
 
@@ -249,39 +262,111 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (mensajeCompra) {
-                mensajeCompra.textContent =
-                    "¡Gracias por tu compra! Tu pedido ha sido registrado en esta demostración.";
+                mensajeCompra.textContent = "Procesando tu compra...";
             }
 
-            carrito = [];
-            actualizarCarrito();
+            try {
 
-            formularioCompra.reset();
-            formularioCompra.hidden = true;
+                // CONECTAR CON SUPABASE
+                const { supabase } = await import("./supabase.js");
 
-            setTimeout(() => {
+                // COMPROBAR SI EL CLIENTE INICIÓ SESIÓN
+                const { data: { user }, error: errorUsuario } =
+                    await supabase.auth.getUser();
 
-                if (mensajeCompra) {
-                    mensajeCompra.textContent = "";
+                if (errorUsuario) {
+                    throw errorUsuario;
                 }
 
-                formularioCompra.hidden = false;
-                panelCompra.hidden = true;
+                if (!user) {
+                    if (mensajeCompra) {
+                        mensajeCompra.textContent =
+                            "Para comprar necesitas iniciar sesión o crear una cuenta.";
+                    }
 
-            }, 4000);
+                    return;
+                }
+
+                // OBTENER LOS DATOS DEL FORMULARIO
+                const nombre = document.getElementById("nombre-recibe").value.trim();
+                const correo = document.getElementById("correo-compra").value.trim();
+                const telefono = document.getElementById("telefono-compra").value.trim();
+                const direccion = document.getElementById("direccion-compra").value.trim();
+                const ciudad = document.getElementById("ciudad-compra").value.trim();
+                const pais = document.getElementById("pais-compra").value.trim();
+
+                // PREPARAR LOS PRODUCTOS DEL CARRITO
+                const productosCompra = carrito.map((producto) => ({
+                    id: producto.id,
+                    cantidad: producto.cantidad
+                }));
+
+                // REGISTRAR EL PEDIDO EN SUPABASE
+                const { data, error } = await supabase.rpc("registrar_compra", {
+                    p_nombre_recibe: nombre,
+                    p_correo: correo,
+                    p_telefono: telefono,
+                    p_direccion: direccion,
+                    p_ciudad: ciudad,
+                    p_pais: pais,
+                    p_productos: productosCompra
+                });
+
+                if (error) {
+                    throw error;
+                }
+
+                // MOSTRAR CONFIRMACIÓN
+                if (mensajeCompra) {
+                    mensajeCompra.textContent =
+                        "¡Gracias por tu compra! Tu pedido #" + data +
+                        " fue registrado correctamente.";
+                }
+
+                // VACIAR EL CARRITO SOLO SI LA COMPRA FUE EXITOSA
+                carrito = [];
+                actualizarCarrito();
+
+                formularioCompra.reset();
+
+                // OCULTAR EL FORMULARIO DESPUÉS DE UNOS SEGUNDOS
+                setTimeout(() => {
+
+                    if (mensajeCompra) {
+                        mensajeCompra.textContent = "";
+                    }
+
+                    if (panelCompra) {
+                        panelCompra.hidden = true;
+                    }
+
+                }, 5000);
+
+            } catch (error) {
+
+                console.error("Error al registrar la compra:", error);
+
+                if (mensajeCompra) {
+                    mensajeCompra.textContent =
+                        error.message ||
+                        "No se pudo registrar tu compra. Inténtalo nuevamente.";
+                }
+            }
         });
     }
 
-    // VALIDACIÓN DEL FORMULARIO DE CONTACTO
+    // FORMULARIO DE CONTACTO Y CONEXIÓN CON SUPABASE
     const formularioContacto = document.getElementById("formulario-contacto");
     const mensajeFormulario = document.getElementById("mensaje-formulario");
 
     if (formularioContacto) {
 
+        const nombreContacto = document.getElementById("nombre");
         const correo = document.getElementById("correo");
         const telefono = document.getElementById("telefono");
+        const mensajeContacto = document.getElementById("mensaje");
 
-        // Quitar mensajes de error al escribir
+        // QUITAR ERRORES AL ESCRIBIR
         if (correo) {
             correo.addEventListener("input", () => {
                 correo.setCustomValidity("");
@@ -294,8 +379,8 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
-        // Comprobar los datos antes de enviar
-        formularioContacto.addEventListener("submit", (evento) => {
+        // VALIDAR Y ENVIAR EL MENSAJE
+        formularioContacto.addEventListener("submit", async (evento) => {
 
             evento.preventDefault();
 
@@ -303,7 +388,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 mensajeFormulario.textContent = "";
             }
 
-            // Revisar el formato del correo
+            // COMPROBAR LOS CAMPOS OBLIGATORIOS
+            if (!formularioContacto.reportValidity()) {
+                return;
+            }
+
+            // VALIDAR CORREO
             const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
                 correo.value.trim()
             );
@@ -317,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Revisar que el teléfono tenga 10 dígitos
+            // VALIDAR TELÉFONO
             const telefonoValido = /^[0-9]{10}$/.test(
                 telefono.value.trim()
             );
@@ -331,28 +421,49 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Revisar los campos obligatorios
-            if (!formularioContacto.checkValidity()) {
-                formularioContacto.reportValidity();
+            try {
+
+                if (mensajeFormulario) {
+                    mensajeFormulario.textContent = "Enviando tu mensaje...";
+                }
+
+                // CONECTAR CON SUPABASE
+                const { supabase } = await import("./supabase.js");
+
+                // GUARDAR EL MENSAJE EN LA TABLA
+                const { error } = await supabase
+                    .from("mensajes_contacto")
+                    .insert([{
+                        nombre: nombreContacto.value.trim(),
+                        correo: correo.value.trim(),
+                        telefono: telefono.value.trim(),
+                        mensaje: mensajeContacto.value.trim()
+                    }]);
+
+                if (error) {
+                    throw error;
+                }
+
+                // CONFIRMAR EL ENVÍO
+                if (mensajeFormulario) {
+                    mensajeFormulario.textContent =
+                        "¡Gracias por contactarnos! Tu mensaje fue enviado correctamente.";
+                }
+
+                formularioContacto.reset();
+
+            } catch (error) {
+
+                console.error("Error al enviar el mensaje:", error);
 
                 if (mensajeFormulario) {
                     mensajeFormulario.textContent =
-                        "Por favor, completa correctamente todos los campos.";
+                        "No se pudo enviar tu mensaje. Inténtalo nuevamente.";
                 }
-
-                return;
             }
-
-            // Mostrar mensaje de confirmación
-            if (mensajeFormulario) {
-                mensajeFormulario.textContent =
-                    "¡Gracias por contactarnos! Tu mensaje ha sido recibido en esta demostración.";
-            }
-
-            formularioContacto.reset();
         });
 
-        // Limpiar el mensaje al limpiar el formulario
+        // LIMPIAR EL MENSAJE AL REINICIAR EL FORMULARIO
         formularioContacto.addEventListener("reset", () => {
 
             if (mensajeFormulario) {
