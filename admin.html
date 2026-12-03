@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración | Toña La Médium</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Toña La Médium</h1>
+        <p>Panel de administración</p>
+
+        <nav>
+            <button type="button" id="cerrar-admin">Cerrar sesión</button>
+        </nav>
+    </header>
+
+    <main class="admin-contenedor">
+
+        <h2>Administración de la tienda</h2>
+        <p>Desde aquí puedes administrar los productos, consultar pedidos y revisar mensajes.</p>
+
+        <section class="admin-menu">
+            <button type="button" id="mostrar-inventario">
+                Inventario
+            </button>
+
+            <button type="button" id="mostrar-pedidos">
+                Pedidos
+            </button>
+
+            <button type="button" id="mostrar-mensajes">
+                Mensajes
+            </button>
+        </section>
+
+        <section id="seccion-inventario">
+            <h2>Inventario de productos</h2>
+            <p>Consulta y modifica las existencias de tus productos.</p>
+
+            <div id="lista-inventario">
+                <p>Cargando productos...</p>
+            </div>
+        </section>
+
+        <section id="seccion-pedidos" hidden>
+            <h2>Pedidos recibidos</h2>
+            <p>Consulta las compras realizadas en la tienda.</p>
+
+            <div id="lista-admin-pedidos">
+                <p>Cargando pedidos...</p>
+            </div>
+        </section>
+
+        <section id="seccion-mensajes" hidden>
+            <h2>Mensajes de contacto</h2>
+            <p>Consulta los mensajes que envían los clientes.</p>
+
+            <div id="lista-admin-mensajes">
+                <p>Cargando mensajes...</p>
+            </div>
+        </section>
+
+        <p id="mensaje-admin" role="status" aria-live="polite"></p>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Toña La Médium. Todos los derechos reservados.</p>
+    </footer>
+
+    <script type="module" src="admin.js"></script>
+
+</body>
+</html>

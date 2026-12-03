@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -90,14 +91,26 @@
                 <label for="pais-compra">País:</label>
                 <input type="text" id="pais-compra" name="pais" required>
 
+                <!-- Método de pago -->
+                <label for="metodo-pago">Método de pago:</label>
+                <select id="metodo-pago" name="metodo-pago" required>
+                    <option value="OXXO" selected>OXXO</option>
+                </select>
+
+                <p>
+                    Al finalizar tu pedido se generará una referencia 
+                    para el pago en OXXO.
+                </p>
+
                 <div class="checkout-botones">
                     <button type="submit">Finalizar compra</button>
                     <button type="button" id="cancelar-compra">Cancelar</button>
                 </div>
 
             </form>
+
             <div class="checkout-imagen">
-                <!--  imagen -->
+                <!-- imagen -->
                 <img src="Imagenes/cantina.jfif" alt="Imagen de nuestra tienda esotérica">
             </div>
 

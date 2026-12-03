@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
 
     // MENÚ HAMBURGUESA
@@ -316,11 +317,34 @@ document.addEventListener("DOMContentLoaded", () => {
                     throw error;
                 }
 
-                // MOSTRAR CONFIRMACIÓN
+                // CONSULTAR LA REFERENCIA SIMULADA DE OXXO
+                const { data: pedidoPago, error: errorPago } = await supabase
+                    .from("pedidos")
+                    .select("referencia_pago, estado_pago, forma_pago, total")
+                    .eq("id", data)
+                    .single();
+
+                // MOSTRAR LAS INSTRUCCIONES DE PAGO
                 if (mensajeCompra) {
-                    mensajeCompra.textContent =
-                        "¡Gracias por tu compra! Tu pedido #" + data +
-                        " fue registrado correctamente.";
+
+                    if (errorPago || !pedidoPago) {
+
+                        mensajeCompra.textContent =
+                            "¡Tu pedido #" + data +
+                            " fue registrado correctamente! " +
+                            "No se pudo consultar la referencia de pago. " +
+                            "Puedes revisar tu pedido en Mis pedidos.";
+
+                    } else {
+
+                        mensajeCompra.textContent =
+                            "¡Gracias por tu compra! Tu pedido #" + data +
+                            " fue registrado correctamente. " +
+                            "Método de pago: " + pedidoPago.forma_pago + ". " +
+                            "Total: " + formatoPrecio(pedidoPago.total) + ". " 
+                             + pedidoPago.referencia_pago + ". " +
+                            "Estado del pago: " + pedidoPago.estado_pago + ". ";
+                    }
                 }
 
                 // VACIAR EL CARRITO SOLO SI LA COMPRA FUE EXITOSA
@@ -329,18 +353,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 formularioCompra.reset();
 
-                // OCULTAR EL FORMULARIO DESPUÉS DE UNOS SEGUNDOS
-                setTimeout(() => {
-
-                    if (mensajeCompra) {
-                        mensajeCompra.textContent = "";
-                    }
-
-                    if (panelCompra) {
-                        panelCompra.hidden = true;
-                    }
-
-                }, 5000);
+                // MANTENER VISIBLE EL MENSAJE DE CONFIRMACIÓN
+                // El cliente puede cerrar el formulario cuando termine de leerlo.
 
             } catch (error) {
 
